@@ -8,8 +8,4 @@ release/
 bin/
 obj/
 
-# AutoHotkey compiler staging
-.ahk2exe/
-Compiler/
-
 publish/

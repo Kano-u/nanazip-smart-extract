@@ -100,7 +100,7 @@ SmartExtract.exe "D:\My Downloads\CapsWriter-Offline.7z"
 
 解压期间会打开 NanaZip 图形化进度窗口。
 
-退出码与原 AutoHotkey 版本一致：`0` 成功，`2` 参数为空，`3` 找不到 NanaZip GUI。
+退出码：`0` 成功，`2` 参数为空，`3` 找不到 NanaZip GUI。
 
 ## 构建
 
@@ -113,11 +113,6 @@ dotnet publish -c Release
 编译产物默认位于 `bin\Release\net10.0-windows\publish\`。框架依赖发布，需要目标机器安装 .NET 10 桌面运行时。
 把生成的 `SmartExtract.exe` 作为 GitHub Release 附件上传。
 
-旧的 AutoHotkey 实现 `SmartExtract.ahk` 仍保留在仓库中作为参考，可用 `Ahk2Exe` 编译：
-
-```cmd
-Ahk2Exe.exe /in "SmartExtract.ahk" /out "SmartExtract.exe" /base "AutoHotkey64.exe"
-```
 
 ## 说明
 
