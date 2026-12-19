@@ -1,14 +1,15 @@
 @echo off
+chcp 65001 >nul
 setlocal
 set "EXE=%~dp0SmartExtract.exe"
 if not exist "%EXE%" (
-    echo SmartExtract.exe not found next to this script.
+    echo 未找到 SmartExtract.exe，请确保它与本脚本位于同一目录。
     exit /b 1
 )
 "%EXE%" --install
 if errorlevel 1 (
-    echo Install failed.
+    echo 安装失败。
     exit /b 1
 )
-echo Installed.
+echo 安装完成。
 endlocal
