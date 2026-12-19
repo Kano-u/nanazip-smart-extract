@@ -9,60 +9,43 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.Length == 0)
-        {
-            ApplicationConfiguration.Initialize();
-            Application.Run(new InstallForm());
-            return 0;
-        }
+        if (args.Length == 0 || args[0] == "")
+            return Usage();
 
         var first = args[0];
 
         if (first.Equals("--install", StringComparison.OrdinalIgnoreCase))
-        {
-            ApplicationConfiguration.Initialize();
-            try
-            {
-                var result = Association.Install();
-                MessageBox.Show(result.Message, DialogTitle, MessageBoxButtons.OK,
-                    result.HasWarnings ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
-                return 0;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, DialogTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return 1;
-            }
-        }
+            return RunAssociation(Association.Install);
 
         if (first.Equals("--uninstall", StringComparison.OrdinalIgnoreCase))
-        {
-            ApplicationConfiguration.Initialize();
-            try
-            {
-                Association.Uninstall();
-                MessageBox.Show("Association removed.", DialogTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return 0;
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, DialogTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return 1;
-            }
-        }
+            return RunAssociation(Association.Uninstall);
 
         return Extract(first);
     }
 
+    private static int Usage()
+    {
+        MessageBox.Show("Usage: SmartExtract.exe \"archive\"", DialogTitle,
+            MessageBoxButtons.OK, MessageBoxIcon.Error);
+        return 2;
+    }
+
+    private static int RunAssociation(Action action)
+    {
+        try
+        {
+            action();
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, DialogTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
+        }
+    }
+
     private static int Extract(string archivePath)
     {
-        if (archivePath == "")
-        {
-            MessageBox.Show("Usage: SmartExtract.exe \"archive\"", DialogTitle,
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return 2;
-        }
-
         var archiveDir = Path.GetDirectoryName(archivePath) ?? "";
         if (archiveDir == "")
             archiveDir = Environment.CurrentDirectory;

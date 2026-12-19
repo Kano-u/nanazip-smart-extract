@@ -6,11 +6,9 @@ namespace SmartExtract;
 
 internal sealed record ArchiveType(string Ext, string Icon, string Description);
 
-internal sealed record InstallResult(string Message, bool HasWarnings);
-
 internal static class Association
 {
-    public const string ClassesRoot = @"Software\Classes";
+    private const string ClassesRoot = @"Software\Classes";
     private const string ProgIdPrefix = "NanaZipSmartExtract";
 
     public static readonly ArchiveType[] Types =
@@ -35,45 +33,26 @@ internal static class Association
         new(".zipx", "zipx.ico", "ZIPX 压缩文件 (NanaZip Smart Extract)"),
     };
 
-    public static string DataDir =>
+    private static string DataDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NanaZipSmartExtract");
 
-    public static string IconDir => Path.Combine(DataDir, "ico");
+    private static string IconDir => Path.Combine(DataDir, "ico");
 
     private static string BackupPath => Path.Combine(DataDir, "backup.json");
 
-    public static string ProgId(string ext) => ProgIdPrefix + ext;
+    private static string ProgId(string ext) => ProgIdPrefix + ext;
 
-    public static string ExecutablePath => Environment.ProcessPath ?? "";
+    private static string ExecutablePath => Environment.ProcessPath
+        ?? throw new InvalidOperationException("无法确定当前可执行文件路径。");
 
-    public static bool IsAssociated(string ext)
-    {
-        using var key = Registry.CurrentUser.OpenSubKey($@"{ClassesRoot}\{ext}");
-        return key?.GetValue("") as string == ProgId(ext);
-    }
-
-    public static bool HasUserChoice(string ext)
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(
-            $@"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\{ext}\UserChoice");
-        return key != null;
-    }
-
-    public static InstallResult Install()
+    public static void Install()
     {
         Directory.CreateDirectory(IconDir);
-        var warnings = new List<string>();
-
         foreach (var type in Types)
-        {
-            if (!ExtractIcon(type.Icon))
-                warnings.Add($"图标缺失: {type.Icon}");
-        }
+            ExtractIcon(type.Icon);
 
         var backup = LoadBackup();
         var exe = ExecutablePath;
-        if (exe == "")
-            throw new InvalidOperationException("无法确定当前可执行文件路径。");
 
         foreach (var type in Types)
         {
@@ -89,7 +68,7 @@ internal static class Association
             progKey.SetValue("", type.Description);
 
             using var iconKey = progKey.CreateSubKey("DefaultIcon");
-            iconKey.SetValue("", $"\"{Path.Combine(IconDir, type.Icon)}\"");
+            iconKey.SetValue("", Path.Combine(IconDir, type.Icon));
 
             using var cmdKey = progKey.CreateSubKey(@"shell\open\command");
             cmdKey.SetValue("", $"\"{exe}\" \"%1\"");
@@ -103,18 +82,6 @@ internal static class Association
 
         SaveBackup(backup);
         NotifyShellChanged();
-
-        foreach (var type in Types)
-        {
-            if (HasUserChoice(type.Ext))
-                warnings.Add($"{type.Ext} 被系统 UserChoice 锁定，请在 打开方式 中选择一次 SmartExtract");
-        }
-
-        var message = $"已关联 {Types.Length} 种压缩格式。";
-        if (warnings.Count > 0)
-            message += Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine, warnings);
-
-        return new InstallResult(message, warnings.Count > 0);
     }
 
     public static void Uninstall()
@@ -147,27 +114,13 @@ internal static class Association
         NotifyShellChanged();
     }
 
-    private static bool ExtractIcon(string iconFile)
+    private static void ExtractIcon(string iconFile)
     {
         var target = Path.Combine(IconDir, iconFile);
-        var resourceName = "ico." + iconFile;
-
-        using var stream = typeof(Association).Assembly.GetManifestResourceStream(resourceName);
-        if (stream != null)
-        {
-            using var output = File.Create(target);
-            stream.CopyTo(output);
-            return true;
-        }
-
-        var sidecar = Path.Combine(AppContext.BaseDirectory, "ico", iconFile);
-        if (File.Exists(sidecar))
-        {
-            File.Copy(sidecar, target, overwrite: true);
-            return true;
-        }
-
-        return false;
+        using var stream = typeof(Association).Assembly.GetManifestResourceStream("ico." + iconFile)
+            ?? throw new InvalidOperationException($"图标缺失: {iconFile}");
+        using var output = File.Create(target);
+        stream.CopyTo(output);
     }
 
     private static Dictionary<string, string?> LoadBackup()
@@ -192,14 +145,13 @@ internal static class Association
     private static void SaveBackup(Dictionary<string, string?> backup)
     {
         Directory.CreateDirectory(DataDir);
-        File.WriteAllText(BackupPath, JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(BackupPath, JsonSerializer.Serialize(backup));
     }
 
     private const int SHCNE_ASSOCCHANGED = 0x08000000;
-    private const uint SHCNF_IDLIST = 0x0000;
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern void SHChangeNotify(int wEventId, uint uFlags, string? dwItem1, string? dwItem2);
 
-    private static void NotifyShellChanged() => SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, null, null);
+    private static void NotifyShellChanged() => SHChangeNotify(SHCNE_ASSOCCHANGED, 0, null, null);
 }

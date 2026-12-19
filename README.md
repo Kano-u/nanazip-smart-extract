@@ -4,7 +4,7 @@
 
 它适合注册为 `%1` 文件处理器，也适合任何能把文件路径作为第一个参数传入的启动器。
 
-同时提供安装界面，把 `ico/` 中的压缩格式图标和双击打开行为真实关联到对应扩展名，双击压缩包即可直接解压。
+同时提供命令行参数，把 `ico/` 中的压缩格式图标和双击打开行为真实关联到对应扩展名，双击压缩包即可直接解压。
 
 ## 实现原理
 
@@ -54,19 +54,20 @@ https://github.com/Kano-u/nanazip-smart-extract/releases/latest
 
 ### 安装图标与双击关联
 
-不带参数运行（或双击 `SmartExtract.exe`）会打开安装窗口：
+
+
+通过命令行参数安装或卸载关联（无图形界面）：
 
 ```cmd
-SmartExtract.exe
+SmartExtract.exe --install
+SmartExtract.exe --uninstall
 ```
 
-窗口会显示 NanaZip 查找结果、当前程序路径、各扩展名的关联与图标状态，并提供：
-
-- **安装/修复关联**：把 `ico/` 中的图标释放到 `%LOCALAPPDATA%\NanaZipSmartExtract\ico\`，
+- `--install`：把 `ico/` 中的图标释放到 `%LOCALAPPDATA%\NanaZipSmartExtract\ico\`，
   在 `HKCU\Software\Classes` 下为每种格式注册独立 ProgID（`DefaultIcon` 指向对应 `.ico`，
   `shell\open\command` 指向 `"SmartExtract.exe" "%1"`），并设为该扩展名的默认处理程序。
   安装前的原有关联会备份到 `%LOCALAPPDATA%\NanaZipSmartExtract\backup.json`。
-- **卸载关联**：删除上述 ProgID 并还原安装前的 `.ext` 默认关联。
+- `--uninstall`：删除上述 ProgID 并还原安装前的 `.ext` 默认关联。
 
 支持的扩展名：
 
@@ -75,16 +76,8 @@ SmartExtract.exe
 ```
 
 `ico/` 中的图标会编译进程序资源，安装时自动释放，不依赖 exe 所在目录。
-
-也可以无界面调用：
-
-```cmd
-SmartExtract.exe --install
-SmartExtract.exe --uninstall
-```
-
 > 注意：若某个扩展名已被系统 `UserChoice` 锁定（Windows 不允许程序直接修改），
-> 安装窗口会给出提示，此时请在资源管理器的 **打开方式** 中手动选择一次 `SmartExtract.exe`。
+> 程序无法覆盖系统锁定，此时请在资源管理器的 **打开方式** 中手动选择一次 `SmartExtract.exe`。
 
 ### 解压压缩包
 
@@ -111,7 +104,7 @@ SmartExtract.exe "D:\My Downloads\CapsWriter-Offline.7z"
 
 ## 构建
 
-C# 版源码为 `SmartExtract.csproj`、`Program.cs`、`NanaZip.cs`、`Association.cs`、`InstallForm.cs`，基于 .NET 10 WinForms。
+C# 版源码为 `SmartExtract.csproj`、`Program.cs`、`NanaZip.cs`、`Association.cs`，基于 .NET 10 WinForms。
 
 ```cmd
 dotnet publish -c Release
